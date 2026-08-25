@@ -1,0 +1,47 @@
+http:
+  routers:
+    # Studio (UI) - LAN
+    supabase-lan:
+      rule: "Host(`supabase.titan`)"
+      entryPoints:
+        - web
+      service: supabase-studio
+
+    # Studio (UI) - Internet (protegido con OAuth2)
+    supabase-internet:
+      rule: "Host(`supabase.titan.monghit.com`)"
+      entryPoints:
+        - websecure
+      service: supabase-studio
+      middlewares:
+        - auth-redirect-supabase@file
+        - google-auth@file
+      tls:
+        certResolver: letsencrypt
+
+    # API Gateway (Kong) - LAN
+    supabase-api-lan:
+      rule: "Host(`supabase-api.titan`)"
+      entryPoints:
+        - web
+      service: supabase-api
+
+    # API Gateway (Kong) - Internet (sin OAuth2, usa JWT propio)
+    supabase-api-internet:
+      rule: "Host(`supabase-api.titan.monghit.com`)"
+      entryPoints:
+        - websecure
+      service: supabase-api
+      tls:
+        certResolver: letsencrypt
+
+  services:
+    supabase-studio:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:54323"
+
+    supabase-api:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:54321"

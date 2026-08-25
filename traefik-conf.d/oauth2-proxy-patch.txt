@@ -1,0 +1,20 @@
+Añadir al fichero /etc/traefik/conf.d/oauth2-proxy.yml:
+
+1. En la sección "routers", después de oauth2-k3s, añadir:
+
+    oauth2-supabase:
+      rule: "Host(`supabase.titan.monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+
+2. En la sección "middlewares", después de auth-redirect-k3s, añadir:
+
+    auth-redirect-supabase:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Fsupabase.titan.monghit.com%2F"

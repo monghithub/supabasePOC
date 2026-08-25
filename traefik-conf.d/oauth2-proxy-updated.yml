@@ -1,0 +1,135 @@
+http:
+  routers:
+    # Router principal de oauth2-proxy (auth.monghit.com)
+    oauth2-proxy:
+      rule: "Host(`auth.monghit.com`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+
+    # Rutas /oauth2/ en cada dominio protegido para que el flujo OAuth funcione
+    oauth2-monghit:
+      rule: "Host(`monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+    oauth2-serialplab:
+      rule: "Host(`serialplab.monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+    oauth2-lemonade:
+      rule: "Host(`lemonade.monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+    oauth2-gaia:
+      rule: "Host(`gaia.monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+    oauth2-ollama:
+      rule: "Host(`ollama.monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+    oauth2-grafana:
+      rule: "Host(`grafana.monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+    oauth2-k3s:
+      rule: "Host(`k3s.monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+    oauth2-supabase:
+      rule: "Host(`supabase.titan.monghit.com`) && PathPrefix(`/oauth2/`)"
+      entryPoints:
+        - websecure
+      service: oauth2-proxy
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    # Middleware errors por dominio (cada uno redirige de vuelta a su dominio tras OAuth)
+    auth-redirect-monghit:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Fmonghit.com%2F"
+    auth-redirect-serialplab:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Fserialplab.monghit.com%2F"
+    auth-redirect-lemonade:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Flemonade.monghit.com%2F"
+    auth-redirect-gaia:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Fgaia.monghit.com%2F"
+    auth-redirect-ollama:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Follama.monghit.com%2F"
+    auth-redirect-grafana:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Fgrafana.monghit.com%2F"
+    auth-redirect-k3s:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Fk3s.monghit.com%2F"
+    auth-redirect-supabase:
+      errors:
+        status:
+          - "401"
+        service: oauth2-proxy
+        query: "/oauth2/sign_in?rd=https%3A%2F%2Fsupabase.titan.monghit.com%2F"
+
+    # Verifica autenticación via oauth2-proxy
+    google-auth:
+      forwardAuth:
+        address: "http://127.0.0.1:4180/oauth2/auth"
+        trustForwardHeader: true
+        authResponseHeaders:
+          - "X-Auth-Request-User"
+          - "X-Auth-Request-Email"
+          - "X-Auth-Request-Access-Token"
+
+  services:
+    oauth2-proxy:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:4180"
